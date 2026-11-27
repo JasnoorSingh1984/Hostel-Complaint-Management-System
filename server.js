@@ -1,5 +1,7 @@
 require('dotenv').config();
 
+const MongoStore = require('connect-mongo');
+
 const express = require('express');
 
 const path = require('path');
@@ -70,15 +72,33 @@ app.use(cookieParser());
 
 
 
-// Session
+// Trust Render's proxy
+app.set('trust proxy', 1);
+
+
+
+// Session stored in MongoDB
 app.use(session({
 
-    secret:
-    process.env.SESSION_SECRET,
+    secret: process.env.SESSION_SECRET,
 
     resave: false,
 
-    saveUninitialized: false
+    saveUninitialized: false,
+
+    store: MongoStore.create({
+        mongoUrl: process.env.MONGO_URI,
+        collectionName: 'sessions',
+        ttl: 14 * 24 * 60 * 60
+    }),
+
+    cookie: {
+        secure: process.env.NODE_ENV === 'production',
+        httpOnly: true,
+        sameSite: 'lax',
+        maxAge: 14 * 24 * 60 * 60 * 1000
+    }
+
 }));
 
 
